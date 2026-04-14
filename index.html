@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IPLACEX — Simulación ejecutiva del modelo de triage inteligente · V12</title>
+  <style>
+    :root {
+      --bg: #050a14;
+      --bg-soft: #0a1326;
+      --panel: rgba(10, 16, 31, 0.92);
+      --panel-2: rgba(12, 19, 37, 0.88);
+      --panel-3: rgba(255, 255, 255, 0.035);
+      --stroke: rgba(255, 255, 255, 0.08);
+      --stroke-strong: rgba(255, 255, 255, 0.14);
+      --text: #ebf2ff;
+      --text-soft: #b9c8ea;
+      --text-muted: #7e8fb9;
+      --cyan: #4be7ff;
+      --blue: #61a8ff;
+      --violet: #a77dff;
+      --orange: #ff9d58;
+      --green: #34d7a1;
+      --amber: #ffcf66;
+      --red: #ff6f7b;
+      --grid: rgba(255,255,255,0.04);
+      --runtime-accent: #34d7a1;
+      --scenario-accent: #34d7a1;
+      --shadow-xl: 0 28px 90px rgba(0,0,0,0.46);
+      --shadow-lg: 0 18px 40px rgba(0,0,0,0.30);
+      --radius-xl: 26px;
+      --radius-lg: 20px;
+      --radius-md: 15px;
+    }
+
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; }
+
+    body {
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(ellipse at 8% 8%, rgba(75,231,255,.09), transparent 30%),
+        radial-gradient(ellipse at 90% 10%, rgba(167,125,255,.12), transparent 30%),
+        radial-gradient(ellipse at 78% 92%, rgba(97,168,255,.08), transparent 26%),
+        linear-gradient(180deg, #050a14 0%, #07101d 42%, #091426 100%);
+      overflow: hidden;
+    }
+
+    .shell {
+      position: relative;
+      max-width: 1500px;
+      margin: 10px auto;
+      height: calc(100vh - 20px);
+      border-radius: 28px;
+      border: 1px solid var(--stroke);
+      background:
+        linear-gradient(180deg, rgba(12,18,35,.96), rgba(8,12,24,.985)),
+        radial-gradient(circle at 0% 0%, rgba(75,231,255,.045), transparent 24%);
+      box-shadow: var(--shadow-xl);
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.04), transparent 12%),
+        radial-gradient(circle at 100% 0%, rgba(167,125,255,.05), transparent 22%);
+      z-index: 0;
+    }
+
+    .hdr {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(0, 1.28fr) minmax(360px, .9fr);
+      gap: 16px;
+      align-items: start;
+      padding: 16px 20px 14px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+
+    .brand { min-width: 0; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(255,255,255,.11);
+      background: rgba(255,255,255,.035);
+      color: #d8e5ff;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      backdrop-filter: blur(10px);
+    }
+
+    .eyebrow .live {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 0 rgba(52,215,161,.55);
+      animation: livePulse 1.9s infinite;
+    }
+
+    @keyframes livePulse {
+      0% { box-shadow: 0 0 0 0 rgba(52,215,161,.55); }
+      75% { box-shadow: 0 0 0 10px rgba(52,215,161,0); }
+      100% { box-shadow: 0 0 0 0 rgba(52,215,161,0); }
+    }
+
+    .brand h1 {
+      margin: 0 0 7px;
+      font-size: clamp(25px, 3vw, 39px);
+      line-height: 1.03;
+      letter-spacing: -.04em;
+      max-width: 820px;
+    }
+
+    .brand p {
+      max-width: 780px;
+      color: var(--text-soft);
+      font-size: 12.6px;
+      line-height: 1.55;
+    }
+
+    .top-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 10px;
+      align-self: start;
+    }
+
+    .metric-card,
+    .panel,
+    .guide-card,
+    .control {
+      border: 1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.025));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.03);
+      backdrop-filter: blur(14px);
+    }
+
+    .metric-card {
+      border-radius: 18px;
+      padding: 11px 12px;
+      min-height: 82px;
+    }
+
+    .metric-card .label,
+    .control label,
+    .mini .label,
+    .balance-title,
+    .state-tag,
+    .guide-header .mini-tag {
+      color: var(--text-muted);
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: .11em;
+      font-weight: 700;
+    }
+
+    .metric-card .value {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1;
+      margin: 7px 0 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-card .sub {
+      color: var(--text-muted);
+      font-size: 10px;
+      line-height: 1.35;
+    }
+
+    .main {
+      position: relative;
+      z-index: 1;
+      min-height: 0;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.48fr) minmax(350px, .84fr);
+      gap: 12px;
+    }
+
+    .scene-panel,
+    .guide-card {
+      min-height: 0;
+      border-radius: 22px;
+      overflow: hidden;
+    }
+
+    .scene-panel {
+      display: grid;
+      grid-template-rows: min-content 1fr;
+      background:
+        linear-gradient(180deg, rgba(9,14,27,.97), rgba(7,11,21,.99)),
+        radial-gradient(circle at 0% 0%, rgba(75,231,255,.04), transparent 24%);
+    }
+
+    .panel-head {
+      display: block;
+      padding: 9px 14px 8px;
+      border-bottom: 1px solid rgba(255,255,255,.05);
+    }
+
+    .panel-head h2 {
+      font-size: 13px;
+      letter-spacing: .01em;
+      margin-bottom: 2px;
+      line-height: 1.15;
+    }
+
+    .panel-head p {
+      color: var(--text-muted);
+      font-size: 10.5px;
+      line-height: 1.35;
+      max-width: none;
+      width: 100%;
+      margin: 0;
+    }
+
+    #sceneIntroLead { color: var(--text-soft); }
+    #sceneInlineState { color: #dbe7ff; }
+
+    .scene {
+      position: relative;
+      min-height: 0;
+      align-self: stretch;
+      background:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 58px 58px;
+      background-position: center;
+      overflow: hidden;
+    }
+
+    .scene::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 28% 58% at 18% 50%, rgba(75,231,255,.06), transparent),
+        radial-gradient(ellipse 20% 48% at 42% 50%, rgba(167,125,255,.08), transparent),
+        radial-gradient(ellipse 20% 42% at 82% 24%, rgba(255,157,88,.07), transparent),
+        radial-gradient(ellipse 20% 42% at 82% 78%, rgba(97,168,255,.07), transparent);
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .micro-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+    }
+
+    .node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      min-width: 118px;
+      padding: 10px 10px 8px;
+      border-radius: 17px;
+      text-align: center;
+      z-index: 3;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(8,14,28,.78);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 14px 34px rgba(0,0,0,.28);
+    }
+
+    .node::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(255,255,255,.16), transparent);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: .48;
+    }
+
+    .node .icon {
+      display: block;
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+
+    .node .name {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: #eef5ff;
+    }
+
+    .node small {
+      display: block;
+      margin-top: 4px;
+      font-size: 9px;
+      line-height: 1.32;
+      color: var(--text-muted);
+    }
+
+    .node .node-stat {
+      display: block;
+      margin-top: 7px;
+      font-size: 9.4px;
+      line-height: 1.28;
+      font-weight: 800;
+      color: #eef5ff;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .01em;
+    }
+
+    .node.human,
+    .node.ai {
+      left: auto;
+      right: 6.8%;
+      transform: translateY(-50%);
+      min-width: 184px;
+      max-width: 208px;
+      padding: 12px 16px 12px;
+    }
+
+    .node.human .icon,
+    .node.ai .icon {
+      margin-bottom: 5px;
+    }
+
+    .node.human .name,
+    .node.ai .name {
+      letter-spacing: .08em;
+    }
+
+    .node.human small,
+    .node.ai small {
+      margin-top: 5px;
+      font-size: 9.4px;
+      line-height: 1.44;
+    }
+
+    .node.human .node-stat,
+    .node.ai .node-stat {
+      margin-top: 9px;
+      font-size: 9.8px;
+      line-height: 1.36;
+      padding-top: 1px;
+    }
+
+    .node.students { left: 10%; top: 47%; }
+
+    .node.triage {
+      left: 38%;
+      top: 47%;
+      border-color: rgba(167,125,255,.44);
+      box-shadow: 0 0 0 1px rgba(167,125,255,.12), 0 16px 38px rgba(167,125,255,.15);
+    }
+
+    .node.human {
+      top: 22%;
+      border-color: rgba(255,157,88,.34);
+    }
+
+    .node.ai {
+      top: 76%;
+      border-color: rgba(97,168,255,.34);
+    }
+
+    .guide-card {
+      position: relative;
+      z-index: 2;
+      padding: 14px;
+      background:
+        linear-gradient(180deg, rgba(11,17,33,.95), rgba(8,12,24,.98)),
+        radial-gradient(circle at 0% 0%, rgba(255,255,255,.03), transparent 24%);
+      display: grid;
+      grid-template-rows: auto auto auto auto auto;
+      gap: 12px;
+    }
+
+    .guide-header {
+      padding-bottom: 2px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+
+    .guide-header .mini-tag {
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+
+    .guide-header h3 {
+      font-size: 19px;
+      line-height: 1.15;
+      margin-bottom: 7px;
+      letter-spacing: -.02em;
+    }
+
+    .guide-header p {
+      color: var(--text-soft);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .read-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .read-row {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      gap: 10px;
+      align-items: start;
+      padding: 10px 11px;
+      border-radius: 15px;
+      border: 1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.028);
+    }
+
+    .read-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.04);
+      font-size: 17px;
+    }
+
+    .read-copy h4 {
+      font-size: 12px;
+      margin: 2px 0 4px;
+      color: #deebff;
+    }
+
+    .read-copy p {
+      color: var(--text-muted);
+      font-size: 10.6px;
+      line-height: 1.45;
+    }
+
+    .read-metric {
+      align-self: center;
+      font-size: 16px;
+      font-weight: 800;
+      color: #eef5ff;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .state-band {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 11px;
+      align-items: start;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid color-mix(in srgb, var(--runtime-accent) 35%, rgba(255,255,255,.09));
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--runtime-accent) 12%, transparent);
+    }
+
+    .state-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      border: 1px solid rgba(255,255,255,.09);
+      background: color-mix(in srgb, var(--runtime-accent) 15%, rgba(255,255,255,.03));
+      box-shadow: 0 10px 24px color-mix(in srgb, var(--runtime-accent) 18%, transparent);
+    }
+
+    .state-copy h4 {
+      font-size: 13px;
+      color: #eef5ff;
+      margin: 1px 0 4px;
+    }
+
+    .state-copy p {
+      color: var(--text-soft);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .mini {
+      padding: 10px 11px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.026);
+    }
+
+    .mini .label {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .mini .value {
+      display: block;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: #eef4ff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .guide-footer {
+      padding: 10px 12px;
+      border-top: 1px solid rgba(255,255,255,.06);
+      color: var(--text-muted);
+      font-size: 10.8px;
+      line-height: 1.45;
+    }
+
+    .controls-bar {
+      position: relative;
+      z-index: 2;
+      border-top: 1px solid rgba(255,255,255,.06);
+      padding: 12px 14px 13px;
+      background: linear-gradient(180deg, rgba(10,15,29,.82), rgba(8,12,23,.96));
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1.05fr .98fr .98fr auto;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .control {
+      border-radius: 16px;
+      padding: 10px 12px;
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+    }
+
+    .control label {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    select,
+    input[type="range"] { width: 100%; }
+
+    select {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,.10);
+      outline: none;
+      color: var(--text);
+      background: #121b32;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font: inherit;
+      font-size: 12px;
+    }
+
+    input[type="range"] {
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(75,231,255,.45), rgba(167,125,255,.45), rgba(255,157,88,.45));
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--blue);
+      box-shadow: 0 0 0 4px rgba(97,168,255,.14);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--blue);
+      cursor: pointer;
+    }
+
+    .value-pill {
+      min-width: 58px;
+      text-align: center;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: #121932;
+      border: 1px solid rgba(255,255,255,.10);
+      font-size: 12px;
+      font-weight: 800;
+      color: #eef4ff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .scenario-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(132px, 1fr));
+      gap: 10px;
+      min-width: 430px;
+    }
+
+    .scenario-btn {
+      min-height: 84px;
+      padding: 0 14px;
+      border-radius: 17px;
+      border: 1px solid rgba(255,255,255,.08);
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      color: #e7efff;
+      font: inherit;
+      cursor: pointer;
+      transition: transform .14s ease, filter .14s ease, border-color .14s ease, box-shadow .14s ease;
+      box-shadow: 0 12px 28px rgba(0,0,0,.22);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      gap: 4px;
+    }
+
+    .scenario-btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    .scenario-btn:active { transform: translateY(1px); }
+
+    .scenario-btn strong {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .01em;
+    }
+
+    .scenario-btn span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      padding: 0 8px;
+    }
+
+    .scenario-btn.active {
+      border-color: color-mix(in srgb, var(--scenario-accent) 45%, rgba(255,255,255,.12));
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--scenario-accent) 18%, transparent), 0 16px 32px rgba(0,0,0,.24);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--scenario-accent) 18%, rgba(255,255,255,.03)), rgba(255,255,255,.02));
+    }
+
+    .control-note {
+      margin-top: 8px;
+      padding: 0 2px;
+      text-align: right;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 1280px) {
+      body { overflow-y: auto; }
+      .shell {
+        height: auto;
+        min-height: 100vh;
+        margin: 0;
+        border-radius: 0;
+      }
+      .hdr { grid-template-columns: 1fr; }
+      .top-metrics { grid-template-columns: repeat(3, minmax(0,1fr)); }
+      .main { grid-template-columns: 1fr; }
+      .scene-panel { min-height: 560px; }
+      .controls { grid-template-columns: 1fr 1fr; }
+      .scenario-buttons { min-width: 0; grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 860px) {
+      .top-metrics { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .hdr, .controls-bar { padding-left: 12px; padding-right: 12px; }
+      .main { padding: 10px; }
+      .scene-panel { min-height: 500px; }
+      .node { min-width: 98px; padding: 8px 8px 6px; }
+      .node .name { font-size: 9px; }
+      .node.human,
+      .node.ai {
+        right: 5.4%;
+        min-width: 168px;
+        max-width: 190px;
+        padding: 10px 14px 10px;
+      }
+      .node.human { top: 20%; }
+      .node.ai { top: 78%; }
+      .read-row { grid-template-columns: 36px 1fr; }
+      .read-metric { grid-column: 2; justify-self: end; }
+      .mini-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <header class="hdr">
+      <div class="brand">
+        <div class="eyebrow"><span class="live"></span>Visualización ejecutiva · simulación conceptual</div>
+        <h1>IPLACEX: escala operativa con IA, criterio humano en los casos críticos</h1>
+        <p>
+          Prototipo narrativo para explicar cómo el triage clasifica demanda académica de alto volumen,
+          automatiza fricción recurrente y reserva la intervención humana para alertas, seguimiento y
+          acompañamiento de mayor sensibilidad.
+        </p>
+      </div>
+
+      <div class="top-metrics" aria-label="Indicadores principales del modelo">
+        <div class="metric-card">
+          <span class="label">Consultas / día</span>
+          <div class="value" id="metricDemand">0</div>
+          <div class="sub">Volumen referencial del escenario activo.</div>
+        </div>
+        <div class="metric-card">
+          <span class="label">Ruta automatizada</span>
+          <div class="value" id="metricAIShare">0%</div>
+          <div class="sub" id="metricAICases">0 casos absorbidos por IA</div>
+        </div>
+        <div class="metric-card">
+          <span class="label">Ruta humana</span>
+          <div class="value" id="metricHumanShare">0%</div>
+          <div class="sub" id="metricHumanCases">0 casos derivados al equipo</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="panel scene-panel" aria-label="Escena principal de la simulación">
+        <div class="panel-head">
+          <div>
+            <h2>Simulación del flujo de triage</h2>
+            <p id="sceneIntroText"><span id="sceneIntroLead">El flujo se densifica o se despeja según cobertura, precisión y presión operativa.</span> <span id="sceneInlineState">Escenario base · Trayectoria · operación equilibrada.</span></p>
+          </div>
+        </div>
+
+        <div class="scene" id="scene">
+          <canvas id="flowCanvas" aria-label="Simulación visual del flujo de triage inteligente"></canvas>
+
+          <div class="node students">
+            <span class="icon">👥</span>
+            <span class="name">Estudiantes</span>
+            <small>Demanda multicanal y señales tempranas</small>
+          </div>
+          <div class="node triage">
+            <span class="icon">🧠</span>
+            <span class="name">Triage IA</span>
+            <small>Clasifica, prioriza y enruta cada caso</small>
+          </div>
+          <div class="node human">
+            <span class="icon">🫶</span>
+            <span class="name">Equipo humano</span>
+            <small>Contención, seguimiento y escalamiento</small>
+            <span class="node-stat" id="nodeHumanCases">0 casos derivados</span>
+          </div>
+          <div class="node ai">
+            <span class="icon">⚡</span>
+            <span class="name">Automatización</span>
+            <small>Respuesta rápida para baja complejidad</small>
+            <span class="node-stat" id="nodeAICases">0 casos resueltos por IA</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="guide-card" aria-label="Lectura guiada del escenario">
+        <div class="guide-header">
+          <span class="mini-tag">Lectura ejecutiva</span>
+          <h3 id="readingTitle">Modelo equilibrado</h3>
+          <p id="readingBody">
+            La automatización descarga la fricción recurrente y preserva el tiempo humano para alertas,
+            seguimiento y contención.
+          </p>
+        </div>
+
+        <div class="read-list">
+          <article class="read-row">
+            <div class="read-icon">↘</div>
+            <div class="read-copy">
+              <h4>Qué entra al modelo</h4>
+              <p id="readInText">Consultas y señales académicas del escenario activo.</p>
+            </div>
+            <strong class="read-metric" id="readInMetric">0</strong>
+          </article>
+
+          <article class="read-row">
+            <div class="read-icon">⚡</div>
+            <div class="read-copy">
+              <h4>Qué resuelve automatización</h4>
+              <p id="readAIText">Casos de baja complejidad absorbidos por la ruta automatizada.</p>
+            </div>
+            <strong class="read-metric" id="readAIMetric">0%</strong>
+          </article>
+
+          <article class="read-row">
+            <div class="read-icon">🫶</div>
+            <div class="read-copy">
+              <h4>Qué pasa a humano</h4>
+              <p id="readHumanText">Alertas, seguimiento y casos que requieren criterio relacional.</p>
+            </div>
+            <strong class="read-metric" id="readHumanMetric">0%</strong>
+          </article>
+        </div>
+
+        <div class="state-band">
+          <div class="state-icon" id="stateIcon">✅</div>
+          <div class="state-copy">
+            <span class="state-tag">Estado actual</span>
+            <h4 id="stateTitle">Operación equilibrada</h4>
+            <p id="stateText">El escenario mantiene velocidad para lo transaccional y foco humano para lo crítico.</p>
+          </div>
+        </div>
+
+        <div class="mini-grid">
+          <div class="mini">
+            <span class="label">Latencia estimada</span>
+            <span class="value" id="miniLatency">&lt; 2 h</span>
+          </div>
+          <div class="mini">
+            <span class="label">Tensión humana</span>
+            <span class="value" id="miniStress">0%</span>
+          </div>
+          <div class="mini">
+            <span class="label">Casos ambiguos</span>
+            <span class="value" id="miniAmbiguity">0</span>
+          </div>
+          <div class="mini">
+            <span class="label">Nivel de servicio</span>
+            <span class="value" id="miniService">Base</span>
+          </div>
+        </div>
+
+        <div class="guide-footer" id="guideFooter">
+          La escena debería mostrar una ruta azul dominante, baja ambigüedad en el triage y una derivación humana contenida.
+        </div>
+      </aside>
+    </main>
+
+    <footer class="controls-bar">
+      <div class="controls">
+        <div class="control">
+          <label for="stageSelect">Etapa del ciclo</label>
+          <div class="row">
+            <select id="stageSelect">
+              <option value="ingreso">Ingreso</option>
+              <option value="trayectoria" selected>Trayectoria</option>
+              <option value="cierre">Cierre</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="control">
+          <label for="automationRange">Cobertura automatizada</label>
+          <div class="row">
+            <input id="automationRange" type="range" min="35" max="95" value="82" />
+            <span class="value-pill" id="automationValue">82%</span>
+          </div>
+        </div>
+
+        <div class="control">
+          <label for="precisionRange">Precisión del triage</label>
+          <div class="row">
+            <input id="precisionRange" type="range" min="60" max="98" value="90" />
+            <span class="value-pill" id="precisionValue">90%</span>
+          </div>
+        </div>
+
+        <div class="scenario-buttons">
+          <button class="scenario-btn active" id="scenarioBase" type="button" data-scn="base">
+            <strong>Escenario base</strong>
+            <span>Balance entre demanda, riesgo y capacidad.</span>
+          </button>
+          <button class="scenario-btn" id="scenarioPressure" type="button" data-scn="pressure">
+            <strong>Alta presión</strong>
+            <span>Suben volumen, riesgo y necesidad de derivación.</span>
+          </button>
+          <button class="scenario-btn" id="scenarioDemand" type="button" data-scn="surge">
+            <strong>Alta demanda</strong>
+            <span>Crece el flujo general, sin volver todo crítico.</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="control-note" id="controlNote">
+        Simulación conceptual · representación referencial de cómo cambia la orquestación del flujo.
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+    const fmt = n => new Intl.NumberFormat("es-CL").format(Math.round(n));
+    const TAU = Math.PI * 2;
+
+    function rgba(hex, alpha) {
+      if (!hex || !hex.startsWith("#")) return `rgba(200,200,200,${alpha})`;
+      const raw = hex.replace("#", "");
+      const full = raw.length === 3 ? raw.split("").map(c => c + c).join("") : raw;
+      const num = parseInt(full, 16);
+      return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
+    }
+
+    function bezier(p0, p1, p2, p3, t) {
+      const m = 1 - t;
+      const m2 = m * m;
+      const t2 = t * t;
+      return {
+        x: m2 * m * p0.x + 3 * m2 * t * p1.x + 3 * m * t2 * p2.x + t2 * t * p3.x,
+        y: m2 * m * p0.y + 3 * m2 * t * p1.y + 3 * m * t2 * p2.y + t2 * t * p3.y
+      };
+    }
+
+    class TriageModel {
+      constructor() {
+        this.scenarioKey = "base";
+        this.stages = {
+          ingreso: {
+            label: "Ingreso",
+            baseDemand: 2900,
+            lowShare: 0.60,
+            highShare: 0.14,
+            minHumanShare: 0.16,
+            humanCapacity: 900,
+            driver: "Predominan dudas de activación, acceso, regularización y orientación temprana.",
+            incomingText: "Consulta masiva, onboarding académico y primeras alertas de adaptación.",
+            routeHint: "La IA absorbe más fricción transaccional que en otras etapas."
+          },
+          trayectoria: {
+            label: "Trayectoria",
+            baseDemand: 2450,
+            lowShare: 0.48,
+            highShare: 0.21,
+            minHumanShare: 0.24,
+            humanCapacity: 980,
+            driver: "Aumentan inactividad, bajo desempeño, riesgo de abandono y necesidad de seguimiento.",
+            incomingText: "Se combinan consultas operativas con señales de riesgo académico persistente.",
+            routeHint: "Crece el peso de la derivación especializada por mayor complejidad." 
+          },
+          cierre: {
+            label: "Cierre",
+            baseDemand: 2050,
+            lowShare: 0.42,
+            highShare: 0.27,
+            minHumanShare: 0.28,
+            humanCapacity: 900,
+            driver: "Se concentra regularización final, retención de último tramo y soporte para egreso.",
+            incomingText: "Menos volumen que ingreso, pero con mayor densidad de casos sensibles.",
+            routeHint: "La frontera entre automatización y acompañamiento humano se vuelve más exigente."
+          }
+        };
+
+        this.scenarios = {
+          base: {
+            label: "Escenario base",
+            color: "#34d7a1",
+            demandMul: 1.00,
+            riskShift: 0.00,
+            speedMul: 1.00,
+            ambiguityBoost: 0.00,
+            pressureMul: 1.00,
+            note: "Volumen y riesgo se mantienen dentro de un rango operativo esperado.",
+            footer: "La escena debe verse balanceada: densidad media, ruta azul dominante y validación ámbar contenida."
+          },
+          pressure: {
+            label: "Alta presión",
+            color: "#ff6f7b",
+            demandMul: 1.35,
+            riskShift: 0.07,
+            speedMul: 1.18,
+            ambiguityBoost: 0.08,
+            pressureMul: 1.12,
+            note: "Suben al mismo tiempo volumen y complejidad; la derivación humana gana peso y tensión.",
+            footer: "La escena debe tensarse: más partículas entrantes, más brillo en la ruta humana y mayor cola de validación en triage."
+          },
+          surge: {
+            label: "Alta demanda",
+            color: "#ffcf66",
+            demandMul: 1.22,
+            riskShift: 0.02,
+            speedMul: 1.28,
+            ambiguityBoost: 0.02,
+            pressureMul: 1.04,
+            note: "El volumen general crece más rápido que el riesgo; la IA sostiene escala, pero el flujo se vuelve más denso.",
+            footer: "La escena debe acelerar y densificarse, sin convertir automáticamente la mayoría del flujo en casos críticos."
+          }
+        };
+      }
+
+      setScenario(key) {
+        this.scenarioKey = key;
+      }
+
+      compute({ stageKey, automation, precision }) {
+        const stage = this.stages[stageKey];
+        const scenario = this.scenarios[this.scenarioKey];
+        const automationRate = automation / 100;
+        const precisionRate = precision / 100;
+
+        const demand = Math.round(stage.baseDemand * scenario.demandMul);
+
+        let highShare = clamp(stage.highShare + scenario.riskShift, 0.12, 0.38);
+        let lowShare = clamp(stage.lowShare - scenario.riskShift * 0.8, 0.30, 0.62);
+        let mediumShare = 1 - lowShare - highShare;
+        const totalShare = lowShare + mediumShare + highShare;
+        lowShare /= totalShare;
+        mediumShare /= totalShare;
+        highShare /= totalShare;
+
+        const lowCases = demand * lowShare;
+        const mediumCases = demand * mediumShare;
+        const highCases = demand * highShare;
+
+        const ambiguity = clamp((1 - precisionRate) * 0.85 + scenario.ambiguityBoost + stage.highShare * 0.18, 0.06, 0.46);
+        const aiLow = lowCases * clamp(0.50 + automationRate * 0.48, 0.30, 0.98);
+        const aiMedium = mediumCases * clamp(automationRate * (0.28 + precisionRate * 0.72), 0.08, 0.88);
+        const aiHigh = highCases * clamp(automationRate * precisionRate * 0.12, 0.00, 0.14);
+        const ambiguousCases = (lowCases + mediumCases) * ambiguity * 0.12;
+
+        const humanCasesRaw = (lowCases - aiLow) + (mediumCases - aiMedium) + (highCases - aiHigh) + ambiguousCases;
+        const humanCases = clamp(humanCasesRaw, demand * stage.minHumanShare, demand * 0.82);
+        const aiCases = Math.max(0, demand - humanCases);
+
+        const aiShare = aiCases / demand;
+        const humanShare = humanCases / demand;
+        const humanStress = clamp((humanCases / stage.humanCapacity) * 100 * scenario.pressureMul, 28, 175);
+        const ambiguousVisible = Math.round(demand * ambiguity * 0.24);
+        const triageLoad = clamp((demand / 2600) * 0.65 + ambiguity * 1.4 + humanShare * 0.5, 0.55, 2.05);
+
+        let latency = "< 2 h";
+        let service = "Operación equilibrada";
+        let title = "La automatización descarga volumen y preserva foco humano";
+        let icon = "✅";
+        let stateColor = "#34d7a1";
+        let stateText = "La mayor parte de la fricción se resuelve por la ruta automatizada y el equipo humano conserva capacidad para acompañamiento focalizado.";
+
+        if (humanStress >= 135) {
+          latency = "24–48 h";
+          service = "Tensión crítica";
+          title = "La derivación humana se vuelve cuello de botella";
+          icon = "🚨";
+          stateColor = "#ff6f7b";
+          stateText = "El escenario empuja demasiados casos hacia humano: aumenta la cola, cae la velocidad de respuesta y la escena se vuelve más tensa en la ruta superior.";
+        } else if (humanStress >= 100) {
+          latency = "8–24 h";
+          service = "Presión alta";
+          title = "El equipo humano absorbe más casos de los deseables";
+          icon = "⚠️";
+          stateColor = "#ffcf66";
+          stateText = "La derivación crece por presión o complejidad. Sigue habiendo escala automatizada, pero la ruta humana ya concentra demasiada carga.";
+        } else if (ambiguity >= 0.28) {
+          latency = "4–8 h";
+          service = "Clasificación conservadora";
+          title = "La precisión cae y el triage deriva más para validar";
+          icon = "🟠";
+          stateColor = "#ff9d58";
+          stateText = "La escena muestra más casos ámbar orbitando en triage antes de salir a una ruta. No todo el problema es volumen: también hay mayor ambigüedad.";
+        }
+
+        const aiText = aiShare >= 0.70
+          ? "Absorbe la mayor parte de los casos de baja complejidad y mantiene respuesta rápida para dudas recurrentes."
+          : "Sigue resolviendo volumen, pero pierde peso relativo porque el modelo debe validar más o derivar más casos."
+        ;
+
+        const humanText = humanShare >= 0.40
+          ? "La derivación gana protagonismo por mayor riesgo, menor precisión o sobrecarga del sistema."
+          : "Se concentra en alertas, seguimiento y situaciones donde importa el criterio relacional y el contexto.";
+
+        const readingTitle = humanStress >= 100
+          ? "Escenario exigido: el flujo especializado gana peso"
+          : ambiguity >= 0.28
+            ? "Escenario conservador: el triage valida más antes de decidir"
+            : aiShare >= 0.70
+              ? "Escenario escalable: la IA absorbe la fricción recurrente"
+              : "Escenario mixto: conviven escala y derivación especializada";
+
+        const readingBody = `${stage.driver} ${scenario.note} ${stage.routeHint}`;
+        const guideFooter = `${scenario.footer} ${ambiguity >= 0.28 ? "Además, la baja precisión agrega más casos ámbar alrededor del triage." : "La clasificación se mantiene relativamente estable."}`;
+        const controlNote = `${scenario.label}: ${scenario.note} Etapa ${stage.label.toLowerCase()}: ${stage.incomingText}`;
+
+        return {
+          stage,
+          scenario,
+          demand,
+          automation,
+          precision,
+          aiCases: Math.round(aiCases),
+          humanCases: Math.round(humanCases),
+          aiShare,
+          humanShare,
+          ambiguity,
+          ambiguousVisible,
+          humanStress: Math.round(humanStress),
+          latency,
+          service,
+          title,
+          icon,
+          stateColor,
+          stateText,
+          readingTitle,
+          readingBody,
+          aiText,
+          humanText,
+          guideFooter,
+          controlNote,
+          inputText: `${stage.incomingText} ${fmt(demand)} casos referenciales en el escenario actual.`,
+          visual: {
+            incomingDensity: clamp((demand / 2500) * scenario.speedMul, 0.78, 1.95),
+            inputVelocity: clamp(0.85 + scenario.speedMul * 0.35, 0.85, 1.45),
+            aiVelocity: clamp(0.78 + automationRate * 0.92 + scenario.speedMul * 0.12, 0.72, 1.95),
+            humanVelocity: clamp(0.64 + (1 - humanShare) * 0.38 + scenario.speedMul * 0.05, 0.58, 1.28),
+            aiGlow: clamp(aiShare * 1.3 + automationRate * 0.35, 0.35, 1.65),
+            humanGlow: clamp(humanShare * 1.5 + humanStress / 140, 0.45, 2.0),
+            humanPulse: clamp(0.45 + humanShare * 1.25 + humanStress / 120, 0.55, 2.15),
+            routeAWidth: lerp(3.0, 10.2, aiShare),
+            routeHWidth: lerp(2.8, 10.8, humanShare),
+            inputWidth: lerp(2.6, 7.0, clamp((demand - 1800) / 1800, 0, 1)),
+            triageLoad,
+            uncertainty: ambiguity,
+            queueHuman: clamp(humanStress / 100, 0.28, 1.85),
+            queueAI: clamp(aiShare * 0.9 + scenario.speedMul * 0.25, 0.35, 1.55),
+            ambient: this.scenarioKey === "pressure" ? 0.70 : this.scenarioKey === "surge" ? 0.46 : humanStress >= 100 ? 0.55 : scenario.speedMul * 0.33,
+            scenarioColor: scenario.color,
+            stateColor,
+            scenarioKey: this.scenarioKey
+          }
+        };
+      }
+    }
+
+    class Particle {
+      constructor(system) {
+        this.system = system;
+        this.reset(true);
+      }
+
+      reset(seed = false) {
+        this.phase = "in";
+        this.target = "ai";
+        this.t = seed ? Math.random() : 0;
+        this.baseSpeed = rand(0.0015, 0.0032);
+        this.radius = rand(1.4, 2.9);
+        this.opacity = rand(0.40, 0.95);
+        this.phaseSeed = Math.random() * TAU;
+        this.hold = 0;
+        this.angle = Math.random() * TAU;
+        this.orbitRadius = rand(14, 28);
+        this.orbitDir = Math.random() < 0.5 ? -1 : 1;
+      }
+
+      decide(model) {
+        const uncertaintyChance = clamp(model.visual.uncertainty * 0.95, 0.06, 0.45);
+        if (Math.random() < uncertaintyChance) {
+          this.phase = "orbit";
+          this.hold = rand(220, 950) * (0.8 + model.visual.uncertainty * 1.4);
+          this.orbitRadius = rand(14, 30) * (0.85 + model.visual.uncertainty * 0.8);
+          this.angle = Math.random() * TAU;
+          this.target = Math.random() < (0.20 + model.humanShare * 0.9) ? "human" : "ai";
+          this.orbitDir = Math.random() < 0.5 ? -1 : 1;
+          return;
+        }
+        this.phase = Math.random() < model.aiShare ? "ai" : "human";
+        this.t = 0;
+      }
+
+      update(dt, model) {
+        const d = dt * 0.001;
+
+        if (this.phase === "in") {
+          this.t += this.baseSpeed * d * 52 * model.visual.inputVelocity;
+          if (this.t >= 1) this.decide(model);
+          return;
+        }
+
+        if (this.phase === "orbit") {
+          this.hold -= dt;
+          this.angle += d * (2.0 + model.visual.uncertainty * 3.5) * this.orbitDir;
+          if (this.hold <= 0) {
+            this.phase = this.target;
+            this.t = 0;
+            this.baseSpeed = rand(0.0014, 0.0030);
+          }
+          return;
+        }
+
+        if (this.phase === "ai") {
+          this.t += this.baseSpeed * d * 64 * model.visual.aiVelocity;
+          if (this.t >= 1.03) this.reset();
+          return;
+        }
+
+        if (this.phase === "human") {
+          this.t += this.baseSpeed * d * 42 * model.visual.humanVelocity;
+          if (this.t >= 1.03) this.reset();
+        }
+      }
+
+      draw(ctx, ts, model) {
+        let x = 0;
+        let y = 0;
+        let radius = this.radius;
+        let color = this.system.colors.cyan;
+        let alpha = this.opacity;
+
+        if (this.phase === "orbit") {
+          const center = this.system.nodePoints.triage;
+          x = center.x + Math.cos(this.angle + ts * 0.0015) * this.orbitRadius;
+          y = center.y + Math.sin(this.angle + ts * 0.0015) * this.orbitRadius * 0.68;
+          color = this.system.colors.amber;
+          alpha = 0.24 + this.opacity * 0.55;
+          radius = 1.6 + model.visual.uncertainty * 2.2;
+        } else {
+          const routeName = this.phase === "in" ? "in" : this.phase;
+          const pt = this.system.point(routeName, this.t);
+          x = pt.x;
+          y = pt.y;
+
+          if (this.phase === "ai") {
+            color = this.system.colors.blue;
+            alpha = 0.28 + this.opacity * 0.70;
+            radius = this.radius * lerp(0.95, 1.25, model.aiShare);
+          } else if (this.phase === "human") {
+            const pulse = 0.55 + Math.sin(ts * 0.006 + this.phaseSeed) * 0.45;
+            color = this.system.colors.orange;
+            alpha = 0.34 + pulse * 0.45;
+            radius = this.radius * (1.05 + pulse * 0.45 + model.humanShare * 0.18);
+          }
+        }
+
+        ctx.beginPath();
+        ctx.fillStyle = rgba(color, clamp(alpha, 0.08, 1));
+        ctx.shadowColor = rgba(color, this.phase === "human" ? 0.55 : 0.42);
+        ctx.shadowBlur = this.phase === "human" ? 14 : 9;
+        ctx.arc(x, y, radius, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    class FlowSystem {
+      constructor(canvas, box) {
+        this.canvas = canvas;
+        this.box = box;
+        this.ctx = canvas.getContext("2d");
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.width = 0;
+        this.height = 0;
+        this.lastTs = 0;
+        this.time = 0;
+        this.model = null;
+        this.particles = [];
+        this.nodePoints = {};
+        this.paths = {};
+
+        const s = getComputedStyle(document.documentElement);
+        this.colors = {
+          cyan: s.getPropertyValue("--cyan").trim() || "#4be7ff",
+          blue: s.getPropertyValue("--blue").trim() || "#61a8ff",
+          violet: s.getPropertyValue("--violet").trim() || "#a77dff",
+          orange: s.getPropertyValue("--orange").trim() || "#ff9d58",
+          amber: s.getPropertyValue("--amber").trim() || "#ffcf66",
+          red: s.getPropertyValue("--red").trim() || "#ff6f7b"
+        };
+
+        this.onResize = this.resize.bind(this);
+        window.addEventListener("resize", this.onResize);
+        if ("ResizeObserver" in window) {
+          this.ro = new ResizeObserver(() => this.resize());
+          this.ro.observe(box);
+        }
+        this.resize();
+      }
+
+      desiredCount(model) {
+        const area = this.width * this.height;
+        const base = area < 220000 ? 95 : area < 400000 ? 135 : 180;
+        return Math.round(base * (model ? model.visual.incomingDensity : 1));
+      }
+
+      syncParticleCount(model) {
+        const desired = this.desiredCount(model);
+        if (this.particles.length < desired) {
+          while (this.particles.length < desired) this.particles.push(new Particle(this));
+        } else if (this.particles.length > desired) {
+          this.particles.length = desired;
+        }
+      }
+
+      setModel(model) {
+        this.model = model;
+        this.syncParticleCount(model);
+      }
+
+      resize() {
+        const rect = this.box.getBoundingClientRect();
+        this.width = Math.max(320, rect.width);
+        this.height = Math.max(220, rect.height);
+        this.canvas.width = Math.round(this.width * this.dpr);
+        this.canvas.height = Math.round(this.height * this.dpr);
+        this.canvas.style.width = this.width + "px";
+        this.canvas.style.height = this.height + "px";
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.buildPaths();
+        if (this.model) this.syncParticleCount(this.model);
+      }
+
+      buildPaths() {
+        const w = this.width;
+        const h = this.height;
+        const students = { x: w * 0.10, y: h * 0.47 };
+        const triage = { x: w * 0.38, y: h * 0.47 };
+        const human = { x: w * 0.845, y: h * 0.22 };
+        const ai = { x: w * 0.845, y: h * 0.76 };
+
+        this.nodePoints = { students, triage, human, ai };
+        this.paths.in = [students, { x: w * 0.19, y: h * 0.47 }, { x: w * 0.29, y: h * 0.47 }, triage];
+        this.paths.human = [triage, { x: w * 0.50, y: h * 0.41 }, { x: w * 0.62, y: h * 0.16 }, human];
+        this.paths.ai = [triage, { x: w * 0.50, y: h * 0.55 }, { x: w * 0.62, y: h * 0.82 }, ai];
+      }
+
+      point(name, t) {
+        const p = this.paths[name];
+        return bezier(p[0], p[1], p[2], p[3], clamp(t, 0, 1));
+      }
+
+      drawStroke(name, opts) {
+        const { color, width, alpha = 1, dash = [], blur = 0, dashOffset = 0 } = opts;
+        const ctx = this.ctx;
+        const p = this.paths[name];
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const t = i / 100;
+          const pt = bezier(p[0], p[1], p[2], p[3], t);
+          i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.setLineDash(dash);
+        ctx.lineDashOffset = dashOffset;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = rgba(color, alpha);
+        ctx.lineWidth = width;
+        ctx.shadowColor = rgba(color, alpha * 0.8);
+        ctx.shadowBlur = blur;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawRouteField(model) {
+        const v = model.visual;
+        const dashShift = -this.time * 0.03 * v.inputVelocity;
+
+        this.drawStroke("in", {
+          color: this.colors.cyan,
+          width: v.inputWidth + 12,
+          alpha: 0.06 + v.incomingDensity * 0.06,
+          dash: [16, 18],
+          dashOffset: dashShift,
+          blur: 26
+        });
+        this.drawStroke("in", {
+          color: this.colors.cyan,
+          width: v.inputWidth,
+          alpha: 0.18 + v.incomingDensity * 0.08,
+          dash: [7, 9],
+          dashOffset: dashShift,
+          blur: 14
+        });
+
+        this.drawStroke("ai", {
+          color: this.colors.blue,
+          width: v.routeAWidth + 16 * v.aiGlow,
+          alpha: 0.06 + model.aiShare * 0.10,
+          blur: 28
+        });
+        this.drawStroke("ai", {
+          color: this.colors.blue,
+          width: v.routeAWidth,
+          alpha: 0.24 + model.aiShare * 0.44,
+          blur: 18
+        });
+
+        this.drawStroke("human", {
+          color: this.colors.orange,
+          width: v.routeHWidth + 18 * v.humanGlow,
+          alpha: 0.06 + model.humanShare * 0.12,
+          dash: [18, 14],
+          dashOffset: -this.time * 0.012,
+          blur: 30
+        });
+        this.drawStroke("human", {
+          color: this.colors.orange,
+          width: v.routeHWidth,
+          alpha: 0.24 + model.humanShare * 0.44,
+          dash: [12, 10],
+          dashOffset: -this.time * 0.018,
+          blur: 18
+        });
+      }
+
+      drawSweep(name, color, alpha, spread, speedFactor, sizeFactor, timeFactor = 1) {
+        const ctx = this.ctx;
+        const center = (this.time * 0.00024 * speedFactor * timeFactor) % 1;
+        const steps = 48;
+        for (let i = 0; i < steps; i++) {
+          const lt = i / (steps - 1);
+          const dist = Math.abs(lt - center);
+          const intensity = Math.max(0, 1 - dist / spread);
+          if (!intensity) continue;
+          const p = this.point(name, lt);
+          ctx.beginPath();
+          ctx.fillStyle = rgba(color, intensity * alpha);
+          ctx.shadowColor = rgba(color, intensity * alpha * 0.85);
+          ctx.shadowBlur = 16;
+          ctx.arc(p.x, p.y, 2.3 + intensity * sizeFactor, 0, TAU);
+          ctx.fill();
+        }
+      }
+
+      drawTriagePulse(model) {
+        const ctx = this.ctx;
+        const c = this.nodePoints.triage;
+        const pulse = 0.5 + Math.sin(this.time * 0.0036) * 0.5;
+        const radius = 22 + pulse * 12 + model.visual.triageLoad * 9;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, radius, 0, TAU);
+        ctx.fillStyle = rgba(this.colors.violet, 0.05 + model.visual.uncertainty * 0.08 + pulse * 0.05);
+        ctx.shadowColor = rgba(this.colors.violet, 0.28);
+        ctx.shadowBlur = 32;
+        ctx.fill();
+
+        if (model.visual.uncertainty > 0.16) {
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, radius + 16 + Math.sin(this.time * 0.0025) * 3, 0, TAU);
+          ctx.strokeStyle = rgba(this.colors.amber, 0.14 + model.visual.uncertainty * 0.12);
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([7, 9]);
+          ctx.lineDashOffset = -this.time * 0.03;
+          ctx.shadowColor = rgba(this.colors.amber, 0.18);
+          ctx.shadowBlur = 16;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      drawNodePressure(point, color, intensity, rings) {
+        const ctx = this.ctx;
+        for (let i = 0; i < rings; i++) {
+          const phase = (this.time * 0.0014 + i * 0.18) % 1;
+          const radius = 18 + phase * (18 + intensity * 22) + i * 2;
+          const alpha = (1 - phase) * (0.06 + intensity * 0.08);
+          ctx.beginPath();
+          ctx.arc(point.x, point.y, radius, 0, TAU);
+          ctx.strokeStyle = rgba(color, alpha);
+          ctx.lineWidth = 1.6 + intensity * 0.8;
+          ctx.shadowColor = rgba(color, alpha * 0.7);
+          ctx.shadowBlur = 18;
+          ctx.stroke();
+        }
+      }
+
+      drawAmbient(model) {
+        const ctx = this.ctx;
+        const w = this.width;
+        const h = this.height;
+        const ambient = model.visual.ambient;
+        const g = ctx.createRadialGradient(w * 0.68, h * 0.5, 20, w * 0.68, h * 0.5, Math.max(w, h) * 0.72);
+        g.addColorStop(0, rgba(model.visual.stateColor, 0.05 + ambient * 0.05));
+        g.addColorStop(1, rgba(model.visual.stateColor, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      drawField(model) {
+        this.drawAmbient(model);
+        this.drawRouteField(model);
+        this.drawSweep("ai", this.colors.blue, 0.26 + model.aiShare * 0.18, 0.18, model.visual.aiVelocity * 1.2, 5.0);
+        this.drawSweep("human", this.colors.violet, 0.22 + model.humanShare * 0.22, 0.13, 0.78 + model.visual.humanPulse * 0.42, 5.8, 0.82);
+        this.drawSweep("ai", this.colors.cyan, 0.10 + model.aiShare * 0.08, 0.24, 0.9 + model.visual.aiVelocity * 0.44, 4.2, 1.36);
+        this.drawTriagePulse(model);
+        this.drawNodePressure(this.nodePoints.human, this.colors.orange, model.visual.queueHuman, 3);
+        this.drawNodePressure(this.nodePoints.ai, this.colors.blue, model.visual.queueAI * 0.75, 2);
+      }
+
+      frame(ts) {
+        if (!this.model) return;
+        const dt = clamp(ts - (this.lastTs || ts), 12, 34);
+        this.lastTs = ts;
+        this.time = ts;
+        this.ctx.clearRect(0, 0, this.width, this.height);
+        this.drawField(this.model);
+        for (const p of this.particles) {
+          p.update(dt, this.model);
+          p.draw(this.ctx, ts, this.model);
+        }
+      }
+
+      start() {
+        const loop = (ts) => {
+          this.frame(ts);
+          this.raf = requestAnimationFrame(loop);
+        };
+        this.raf = requestAnimationFrame(loop);
+      }
+    }
+
+    class ExecutiveApp {
+      constructor() {
+        const $ = id => document.getElementById(id);
+        this.els = {
+          shell: $("shell"),
+          stageSelect: $("stageSelect"),
+          automationRange: $("automationRange"),
+          precisionRange: $("precisionRange"),
+          automationValue: $("automationValue"),
+          precisionValue: $("precisionValue"),
+          scenarioBase: $("scenarioBase"),
+          scenarioPressure: $("scenarioPressure"),
+          scenarioDemand: $("scenarioDemand"),
+          metricDemand: $("metricDemand"),
+          metricAIShare: $("metricAIShare"),
+          metricHumanShare: $("metricHumanShare"),
+          metricAICases: $("metricAICases"),
+          metricHumanCases: $("metricHumanCases"),
+          sceneIntroText: $("sceneIntroText"),
+          sceneInlineState: $("sceneInlineState"),
+          sceneIntroLead: $("sceneIntroLead"),
+          readingTitle: $("readingTitle"),
+          readingBody: $("readingBody"),
+          readInText: $("readInText"),
+          readInMetric: $("readInMetric"),
+          readAIText: $("readAIText"),
+          readAIMetric: $("readAIMetric"),
+          readHumanText: $("readHumanText"),
+          readHumanMetric: $("readHumanMetric"),
+          stateIcon: $("stateIcon"),
+          stateTitle: $("stateTitle"),
+          stateText: $("stateText"),
+          miniLatency: $("miniLatency"),
+          miniStress: $("miniStress"),
+          miniAmbiguity: $("miniAmbiguity"),
+          miniService: $("miniService"),
+          guideFooter: $("guideFooter"),
+          controlNote: $("controlNote"),
+          nodeHumanCases: $("nodeHumanCases"),
+          nodeAICases: $("nodeAICases"),
+          scene: $("scene"),
+          canvas: $("flowCanvas")
+        };
+
+        this.model = new TriageModel();
+        this.system = new FlowSystem(this.els.canvas, this.els.scene);
+        this.bind();
+        this.update();
+        this.system.start();
+      }
+
+      getInputs() {
+        return {
+          stageKey: this.els.stageSelect.value,
+          automation: parseInt(this.els.automationRange.value, 10),
+          precision: parseInt(this.els.precisionRange.value, 10)
+        };
+      }
+
+      setScenario(key) {
+        this.model.setScenario(key);
+        const presets = {
+          base: { automation: 82, precision: 90 },
+          pressure: { automation: 74, precision: 78 },
+          surge: { automation: 88, precision: 86 }
+        };
+        const preset = presets[key];
+        this.els.automationRange.value = preset.automation;
+        this.els.precisionRange.value = preset.precision;
+        this.updateScenarioButtons();
+        this.update();
+      }
+
+      updateScenarioButtons() {
+        const active = this.model.scenarioKey;
+        [this.els.scenarioBase, this.els.scenarioPressure, this.els.scenarioDemand].forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.scn === active);
+        });
+      }
+
+      update() {
+        const inputs = this.getInputs();
+        this.els.automationValue.textContent = `${inputs.automation}%`;
+        this.els.precisionValue.textContent = `${inputs.precision}%`;
+
+        const data = this.model.compute(inputs);
+
+        this.els.metricDemand.textContent = fmt(data.demand);
+        this.els.metricAIShare.textContent = `${Math.round(data.aiShare * 100)}%`;
+        this.els.metricHumanShare.textContent = `${Math.round(data.humanShare * 100)}%`;
+        this.els.metricAICases.textContent = `${fmt(data.aiCases)} casos absorbidos por IA`;
+        this.els.metricHumanCases.textContent = `${fmt(data.humanCases)} casos derivados al equipo`;
+
+        this.els.sceneInlineState.textContent = `${data.scenario.label} · ${data.stage.label} · ${data.service.toLowerCase()}.`;
+        const lead = data.humanShare >= 0.40
+          ? 'El flujo visible gana peso humano y se vuelve más tenso según la presión operativa.'
+          : data.ambiguity >= 0.28
+            ? 'El flujo visible retiene más casos en triage cuando sube la ambigüedad.'
+            : 'El flujo visible se acelera o se despeja según cobertura, precisión y demanda.';
+        if (this.els.sceneIntroLead) this.els.sceneIntroLead.textContent = lead;
+
+
+        this.els.readingTitle.textContent = data.readingTitle;
+        this.els.readingBody.textContent = data.readingBody;
+        this.els.readInText.textContent = data.inputText;
+        this.els.readInMetric.textContent = fmt(data.demand);
+        this.els.readAIText.textContent = data.aiText;
+        this.els.readAIMetric.textContent = `${Math.round(data.aiShare * 100)}%`;
+        this.els.readHumanText.textContent = data.humanText;
+        this.els.readHumanMetric.textContent = `${Math.round(data.humanShare * 100)}%`;
+
+        this.els.stateIcon.textContent = data.icon;
+        this.els.stateTitle.textContent = data.title;
+        this.els.stateText.textContent = data.stateText;
+        this.els.miniLatency.textContent = data.latency;
+        this.els.miniStress.textContent = `${data.humanStress}%`;
+        this.els.miniAmbiguity.textContent = fmt(data.ambiguousVisible);
+        this.els.miniService.textContent = data.service;
+        this.els.guideFooter.textContent = data.guideFooter;
+        this.els.controlNote.textContent = `${data.controlNote} Simulación conceptual · esquema referencial.`;
+
+        this.els.nodeHumanCases.textContent = `${fmt(data.humanCases)} casos derivados`;
+        this.els.nodeAICases.textContent = `${fmt(data.aiCases)} casos resueltos por IA`;
+
+        this.els.shell.style.setProperty("--runtime-accent", data.stateColor);
+        this.els.shell.style.setProperty("--scenario-accent", data.scenario.color);
+        this.system.setModel(data);
+      }
+
+      bind() {
+        const refresh = () => this.update();
+        this.els.stageSelect.addEventListener("change", refresh);
+        this.els.automationRange.addEventListener("input", refresh);
+        this.els.precisionRange.addEventListener("input", refresh);
+        this.els.scenarioBase.addEventListener("click", () => this.setScenario("base"));
+        this.els.scenarioPressure.addEventListener("click", () => this.setScenario("pressure"));
+        this.els.scenarioDemand.addEventListener("click", () => this.setScenario("surge"));
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => new ExecutiveApp());
+  </script>
+</body>
+</html>
